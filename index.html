@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Mesh — Sovereign Cross-Platform Browser</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+
+  <body>
+    <div id="app">
+      <!-- Top Chrome -->
+      <header class="browser-chrome" id="browserChrome">
+        <!-- Desktop Tab Strip & Main Navigation Bar -->
+        <div class="desktop-tab-strip" id="desktopTabStrip" role="tablist" aria-label="Browser Tabs">
+          <!-- Main Mega-Menu Trigger & Dropdown (located where the Home tab was) -->
+          <div class="main-menu-container" id="mainMenuContainer">
+            <button type="button" class="main-menu-btn" id="btnMainMenu" title="Main Menu & 3-Lane Host-FS Browser" aria-haspopup="true" aria-expanded="false">
+              <span class="main-menu-icon">☰</span>
+              <span class="main-menu-title">Main Menu</span>
+              <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="main-mega-menu" id="mainMegaMenu" style="display: none;">
+              <!-- Dynamically populated by main.ts -->
+            </div>
+          </div>
+
+          <!-- Dynamic Workspace Tab Items Wrapper (hidden from top bar; managed via Tabs Mega-Menu) -->
+          <div class="tab-items-wrapper" id="tabItemsWrapper" style="display: none;"></div>
+
+          <!-- Center Desktop Workspaces Switcher -->
+          <div class="workspaces-bar" id="workspacesBar" role="tablist" aria-label="Desktop Workspaces">
+            <!-- Dynamically populated by main.ts -->
+          </div>
+
+          <!-- Far Right Tabs Menu (Tab Groups & Folder Manager) -->
+          <div class="tabs-menu-container" id="tabsMenuContainer">
+            <button type="button" class="tabs-menu-btn" id="btnTabsMenu" title="Tabs Groups & Session Manager" aria-haspopup="true" aria-expanded="false">
+              <span>📑</span>
+              <span class="tabs-menu-title">Tabs</span>
+              <span class="tabs-count-badge" id="topTabsCountBadge">1</span>
+              <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="tabs-mega-menu" id="tabsMegaMenu" style="display: none;">
+              <!-- Dynamically populated by main.ts -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Omnibox & Navigation Toolbar -->
+        <nav class="toolbar" id="mainToolbar" aria-label="Navigation controls">
+          <div class="nav-group">
+            <button type="button" class="icon-btn" id="btnBack" title="Back" aria-label="Back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnForward" title="Forward" aria-label="Forward">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnReload" title="Reload" aria-label="Reload">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+            </button>
+          </div>
+
+          <!-- Omnibox Search / URL Input with Substrate Configuration Wizard Gear -->
+          <form class="omnibox-container" id="omniboxForm" role="search">
+            <span class="security-badge internal" id="securityBadge">MESH</span>
+            <input
+              type="text"
+              class="omnibox-input"
+              id="omniboxInput"
+              placeholder="Search or enter web address / homelab endpoint..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="omnibox-gear-btn" id="btnOmniboxWizard" title="Substrate Configuration Wizard (mesh://wizard)" aria-label="Substrate Configuration Wizard">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </form>
+
+          <!-- Action Hub (Matrix, Ledger, WASM, DevTools) -->
+          <div class="action-group">
+            <button type="button" class="icon-btn active-glow" id="btnToggleSidePanel" title="Toggle Sovereign DevTools & DOM-FS (Ctrl+B)" aria-label="Sovereign DevTools">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnToggleWasm" title="Baked WASM Modules" aria-label="WASM Modules">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 15 2.5-6L12 15l2.5-6L17 15"/></svg>
+            </button>
+            <!-- Matrix Chat Button with Channel Selection Dropdown & Friendly Name Pill -->
+            <div class="matrix-btn-combo" id="matrixBtnCombo">
+              <button type="button" class="icon-btn" id="btnToggleMatrix" title="Matrix Operations & Chat" aria-label="Matrix Chat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </button>
+              <button type="button" class="matrix-combo-pill" id="matrixComboActivePill" title="Click to browse & switch Matrix channels">
+                <span class="matrix-pill-dot"></span>
+                <span class="matrix-pill-text" id="matrixComboPillText">Mesh Operations</span>
+              </button>
+              <button type="button" class="matrix-dropdown-arrow-btn" id="btnMatrixChannelDropdown" title="Select Matrix Channel / DM" aria-label="Select Matrix Channel" aria-haspopup="true">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="matrix-channel-dropdown-menu" id="matrixChannelDropdownMenu" style="display: none;">
+                <!-- Dynamically populated by main.ts -->
+              </div>
+            </div>
+            <button type="button" class="icon-btn" id="btnToggleLedger" title="HAL-fm Provenance Ledger" aria-label="Provenance Ledger">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Work Area with Navigation Side-Panel & Viewport -->
+      <div class="browser-body" id="browserBody">
+        <!-- Navigation Side-Panel (Sovereign DevTools Cockpit) -->
+        <aside class="nav-sidepanel" id="navSidePanel" aria-label="Sovereign DevTools & Navigation Panel">
+          <!-- Populated by devtools-view.ts -->
+        </aside>
+
+        <!-- Sidepanel Resizer -->
+        <div class="sidepanel-resizer" id="sidePanelResizer"></div>
+
+        <!-- Main Viewport Area -->
+        <main class="viewport-container" id="viewportContainer">
+          <!-- Injected actively by TabManager: either an iframe or an internal mesh portal view -->
+        </main>
+      </div>
+
+      <!-- Full-Length Expandable Sovereign Terminal Footer with Spaceship Prompt -->
+      <footer class="terminal-footer collapsed" id="terminalFooter" aria-label="Sovereign Terminal Console">
+        <!-- Terminal Header / Status Bar -->
+        <div class="terminal-footer-header" id="terminalFooterHeader">
+          <div class="term-status-left">
+            <span class="spaceship-chip mesh">🚀 mesh</span>
+            <span class="spaceship-chip ws" id="termFooterWsLabel">📂 ws-dev</span>
+            <span class="spaceship-chip branch">⎇ main</span>
+            <span class="spaceship-chip runtime">⚡ wasm/node</span>
+            <span class="term-prompt-arrow">❯</span>
+            <span class="term-compact-info" id="termFooterSummary">Ready. Type 'help' for command reference.</span>
+          </div>
+
+          <div class="term-header-actions">
+            <button type="button" class="term-action-btn" id="btnTermToggle" title="Toggle Terminal Height">▲ Expand</button>
+            <button type="button" class="term-action-btn" id="btnTermMaximize" title="Maximize Terminal">🗖 Maximize</button>
+            <button type="button" class="term-action-btn" id="btnTermClear" title="Clear Console Buffer">🧹 Clear</button>
+          </div>
+        </div>
+
+        <!-- Terminal Output Buffer (Visible when expanded) -->
+        <div class="terminal-footer-body" id="terminalFooterBody">
+          <div class="terminal-output" id="terminalFooterOutput"></div>
+        </div>
+
+        <!-- Terminal Input Prompt -->
+        <div class="terminal-footer-prompt-bar">
+          <form class="terminal-footer-form" id="terminalFooterForm">
+            <div class="term-prompt-prefix">
+              <span class="prompt-symbol">┌─[🚀 mesh]──[📂 ~/workspace]──[⎇ main]</span>
+              <div class="prompt-arrow-line"><span class="prompt-symbol">└─❯</span></div>
+            </div>
+            <input
+              type="text"
+              class="terminal-footer-input"
+              id="terminalFooterInput"
+              placeholder="Enter command (e.g. ls, cat package.json, pkg list, wasm, vault status)..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="primary-btn" style="padding: 4px 12px; font-size: 0.74rem;">Run</button>
+          </form>
+        </div>
+      </footer>
+
+      <!-- Matrix Operations Side Drawer (Popout Modal) -->
+      <aside class="drawer" id="matrixDrawer" aria-label="Matrix Operations Panel">
+        <div class="drawer-header">
+          <div class="drawer-title" style="min-width: 0; flex: 1; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2" style="flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <div style="display: flex; flex-direction: column; min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span id="matrixDrawerChannelName" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.88rem; font-weight: 700;">Mesh Operations</span>
+                <button type="button" class="studio-action-btn" id="btnMatrixRenameChannel" title="Set Custom Friendly Name" style="width: 18px; height: 18px; font-size: 0.65rem; padding: 0;">✏️</button>
+              </div>
+              <span id="matrixDrawerChannelType" style="font-size: 0.65rem; color: var(--fg-dim); font-weight: normal;">#antigravity-mesh</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 4px; align-items: center; margin-left: 6px;">
+            <button type="button" class="studio-action-btn" id="btnMatrixExpandCenter" title="Expand to Center Full-Width View" style="padding: 2px 6px; font-size: 0.72rem; width: auto; height: 24px; gap: 4px; display: inline-flex;">⤢ Full</button>
+            <button type="button" class="trust-tab-btn active" id="btnMatrixTabChat" style="padding: 2px 8px; font-size: 0.72rem;">💬</button>
+            <button type="button" class="trust-tab-btn" id="btnMatrixTabConfig" style="padding: 2px 8px; font-size: 0.72rem;">⚙️</button>
+            <button type="button" class="trust-tab-btn" id="btnMatrixTabAgent" style="padding: 2px 8px; font-size: 0.72rem;" title="Bring Your Own Agent (BYOA) & Needle 3 Tool Routing">🤖</button>
+            <button type="button" class="icon-btn" id="btnCloseMatrix" aria-label="Close Matrix Drawer" style="width: 24px; height: 24px; font-size: 0.8rem;">✕</button>
+          </div>
+        </div>
+        <div class="drawer-body" style="padding: 0;">
+          <div id="matrixChatView" style="display: flex; flex-direction: column; height: 100%;">
+            <div class="chat-timeline" id="chatTimeline"></div>
+          </div>
+          <div id="matrixConfigView" style="display: none; flex-direction: column; gap: 12px; padding: 14px;">
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--fg-strong);">Matrix Homeserver Settings</div>
+            <div id="matrixStatusReadout" style="font-size: 0.74rem; color: var(--fg-dim); padding: 8px; background: rgba(0,0,0,0.25); border-radius: var(--radius-xs); border: 1px solid var(--line-subtle);">
+              Awaiting connection test.
+            </div>
+            <div class="studio-form-group">
+              <label class="studio-label" for="matrixCfgUrl">Homeserver URL</label>
+              <input type="text" class="studio-input" id="matrixCfgUrl" placeholder="https://matrix.org" />
+            </div>
+            <div class="studio-form-group">
+              <label class="studio-label" for="matrixCfgUser">User ID (MXID)</label>
+              <input type="text" class="studio-input" id="matrixCfgUser" placeholder="@user:domain.internal" />
+            </div>
+            <div class="studio-form-group">
+              <label class="studio-label" for="matrixCfgToken">Access Token</label>
+              <div style="display: flex; gap: 6px;">
+                <input type="password" class="studio-input" id="matrixCfgToken" placeholder="syt_xxxx..." style="flex: 1;" />
+                <button type="button" class="studio-action-btn" id="btnToggleMatrixToken" style="width: auto; padding: 0 8px; font-size: 0.72rem;">👁️</button>
+              </div>
+            </div>
+            <div class="studio-form-group">
+              <label class="studio-label" for="matrixCfgRoom">Default Room ID / Alias</label>
+              <input type="text" class="studio-input" id="matrixCfgRoom" placeholder="!room:domain.internal" />
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+              <button type="button" class="primary-btn" id="btnTestMatrixConn" style="padding: 6px 12px; font-size: 0.76rem;">🔌 Test Homeserver Connection</button>
+              <button type="button" class="studio-action-btn" id="btnMatrixReadBao" style="padding: 6px 12px; font-size: 0.76rem;">🔑 Auto-Fill from OpenBao Secret</button>
+              <button type="button" class="studio-action-btn" id="btnSaveMatrixConfig" style="padding: 6px 12px; font-size: 0.76rem;">💾 Save Configuration</button>
+              <button type="button" class="studio-action-btn delete" id="btnClearMatrixHistory" style="padding: 6px 12px; font-size: 0.76rem;">🧹 Clear Message Timeline</button>
+            </div>
+          </div>
+          <!-- BYO Agent & Needle 3 Console Dispatch View -->
+          <div id="matrixAgentView" style="display: none; flex-direction: column; gap: 12px; padding: 14px; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 0.84rem; font-weight: 700; color: var(--fg-strong); display: flex; align-items: center; gap: 6px;">
+                <span>🤖 Bring Your Own Agent (BYOA)</span>
+              </div>
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.72rem; cursor: pointer;">
+                <input type="checkbox" id="byoAgentEnabled" checked />
+                <span>Active</span>
+              </label>
+            </div>
+
+            <div style="font-size: 0.72rem; color: var(--fg-dim); line-height: 1.4; padding: 8px 10px; background: rgba(0,0,0,0.3); border-radius: var(--radius-xs); border: 1px solid var(--line-subtle);">
+              Route channel messages through local WebGPU or a remote homelab GPU. Uses <strong>Cactus Labs Needle 3</strong> intent classification to execute live in-console tools.
+            </div>
+
+            <!-- Backend Switcher -->
+            <div class="studio-form-group">
+              <label class="studio-label">Inference Backend</label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" class="trust-tab-btn active" id="btnBackendRemoteGpu" style="padding: 6px 8px; font-size: 0.74rem;">🖥️ Remote GPU</button>
+                <button type="button" class="trust-tab-btn" id="btnBackendWebGpu" style="padding: 6px 8px; font-size: 0.74rem;">⚡ Local WebGPU</button>
+              </div>
+            </div>
+
+            <!-- Remote GPU Section -->
+            <div id="byoSectionRemoteGpu" style="display: flex; flex-direction: column; gap: 10px;">
+              <div class="studio-form-group">
+                <label class="studio-label" for="byoRemoteBaseUrl">Remote Host URL (Ollama / vLLM / LMStudio)</label>
+                <input type="text" class="studio-input" id="byoRemoteBaseUrl" placeholder="http://localhost:11434/v1 or http://192.168.1.x:11434/v1" />
+              </div>
+              <div class="studio-form-group">
+                <label class="studio-label" for="byoRemoteModel">Remote Model Name</label>
+                <input type="text" class="studio-input" id="byoRemoteModel" placeholder="e.g. qwen2.5-coder:7b, llama3.2" />
+              </div>
+              <div class="studio-form-group">
+                <label class="studio-label" for="byoRemoteApiKey">API Key (Optional / Bearer)</label>
+                <input type="password" class="studio-input" id="byoRemoteApiKey" placeholder="Optional authorization key" />
+              </div>
+              <button type="button" class="primary-btn" id="btnTestRemoteGpu" style="padding: 6px 12px; font-size: 0.76rem;">🔌 Test Remote GPU & Query Models</button>
+              <div id="byoRemoteStatusReadout" style="font-size: 0.72rem; color: var(--fg-dim); line-height: 1.3;"></div>
+            </div>
+
+            <!-- Local WebGPU Section -->
+            <div id="byoSectionWebGpu" style="display: none; flex-direction: column; gap: 10px;">
+              <div class="studio-form-group">
+                <label class="studio-label" for="byoWebGpuModel">Local WebGPU Model (@mlc-ai/web-llm)</label>
+                <select class="studio-input" id="byoWebGpuModel" style="font-size: 0.75rem;">
+                  <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5-0.5B-Instruct (350MB, Recommended)</option>
+                  <option value="SmolLM2-135M-Instruct-q0f16-MLC">SmolLM2-135M-Instruct (Ultra-fast, &lt;100MB)</option>
+                  <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama-3.2-1B-Instruct (1B general)</option>
+                </select>
+              </div>
+              <button type="button" class="primary-btn" id="btnInitLocalWebGpu" style="padding: 6px 12px; font-size: 0.76rem;">⚡ Download / Initialize WebGPU Shaders</button>
+              <div id="byoWebGpuStatusReadout" style="font-size: 0.72rem; color: var(--fg-dim); line-height: 1.3;"></div>
+            </div>
+
+            <!-- Room Association -->
+            <div class="studio-form-group">
+              <label class="studio-label">Associated Matrix Rooms & DMs</label>
+              <div id="byoAssociatedRoomsContainer" style="display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; padding: 6px; background: rgba(0,0,0,0.25); border: 1px solid var(--line-subtle); border-radius: var(--radius-xs);">
+                <!-- Populated dynamically with user's real rooms -->
+              </div>
+            </div>
+
+            <!-- Trigger Mode -->
+            <div class="studio-form-group">
+              <label class="studio-label">Message Trigger Mode</label>
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 0.74rem; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="radio" name="byoTriggerMode" value="all" id="byoTriggerModeAll" checked />
+                  <span>Listen to all messages in associated channels</span>
+                </label>
+                <label style="font-size: 0.74rem; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="radio" name="byoTriggerMode" value="mention" id="byoTriggerModeMention" />
+                  <span>Only respond when mentioned (@agent or !agent)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Enabled Tools (Needle 3 Grammar) -->
+            <div class="studio-form-group">
+              <label class="studio-label">In-Console Integrations (Needle 3 Dispatch)</label>
+              <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem;">
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="toolPermDomFs" checked />
+                  <span>📁 DOM-FS Live Inspection & Write</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="toolPermWasm" checked />
+                  <span>⚙️ WebAssembly Compiler & Runner</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="toolPermTerminal" checked />
+                  <span>💻 Sovereign Terminal CLI</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="toolPermLedger" checked />
+                  <span>📜 Epistemic Provenance Ledger</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="toolPermBrowser" checked />
+                  <span>🌐 Sovereign Child Webview Navigation</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="button" class="primary-btn" id="btnSaveAgentConfig" style="padding: 8px 14px; font-size: 0.78rem; margin-top: 4px;">💾 Save Agent Configuration</button>
+          </div>
+        </div>
+        <div class="drawer-footer" id="matrixDrawerFooter">
+          <form class="chat-input-row" id="chatForm">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Command agent or send message..." autocomplete="off" />
+            <button type="submit" class="primary-btn" id="btnSendChat">Send</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Provenance Ledger Side Drawer -->
+      <aside class="drawer" id="ledgerDrawer" aria-label="Provenance Ledger Panel">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            <span>Epistemic Ledger (HAL-fm)</span>
+          </div>
+          <div style="display: flex; gap: 4px; align-items: center; margin-left: auto; margin-right: 8px;">
+            <button type="button" class="trust-tab-btn active" id="btnLedgerTabEvents" style="padding: 2px 8px; font-size: 0.72rem;">📜 Log</button>
+            <button type="button" class="trust-tab-btn" id="btnLedgerTabConfig" style="padding: 2px 8px; font-size: 0.72rem;">⚙️ Export & Settings</button>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseLedger" aria-label="Close Ledger Drawer">✕</button>
+        </div>
+        <div class="drawer-body" style="padding: 0;">
+          <div id="ledgerEventsView" style="display: flex; flex-direction: column; height: 100%;">
+            <div id="ledgerTimeline" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+          <div id="ledgerConfigView" style="display: none; flex-direction: column; gap: 14px; padding: 14px;">
+            <div style="font-size: 0.84rem; font-weight: 700; color: var(--fg-strong);">Ledger Specifications & Attestation</div>
+            <div style="font-size: 0.76rem; color: var(--fg-muted); line-height: 1.4; padding: 10px; background: rgba(0,0,0,0.25); border-radius: var(--radius-xs); border: 1px solid var(--line-subtle);">
+              All events comply with the <strong>CloudEvents v1.0</strong> specification. Signed actions use Ed25519 cryptographic keys generated in the Trust Manager.
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <button type="button" class="primary-btn" id="btnExportLedgerJson" style="padding: 8px 14px; font-size: 0.78rem;">📥 Export Event Stream (JSON)</button>
+              <button type="button" class="studio-action-btn delete" id="btnClearLedgerEvents" style="padding: 8px 14px; font-size: 0.78rem;">🧹 Clear Event Store</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- WASM Module Shelf Drawer -->
+      <aside class="drawer" id="wasmDrawer" aria-label="WASM Module Runner">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 15 2.5-6L12 15l2.5-6L17 15"/></svg>
+            <span>Baked WASM Runtime</span>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseWasm" aria-label="Close WASM Drawer">✕</button>
+        </div>
+        <div class="drawer-body" id="wasmModuleList">
+          <!-- WASM cards & execution trigger -->
+        </div>
+      </aside>
+
+      <!-- Portal Card Studio Drawer -->
+      <aside class="drawer" id="cardStudioDrawer" aria-label="Portal Card Studio">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span id="cardStudioHeaderTitle">Card Studio & Configurator</span>
+          </div>
+          <button type="button" class="icon-btn" id="btnCloseCardStudio" aria-label="Close Card Studio">✕</button>
+        </div>
+        <div class="drawer-body" id="cardStudioBody">
+          <!-- Populated by main.ts -->
+        </div>
+      </aside>
+
+      <!-- Mobile Bottom Navigation Bar -->
+      <nav class="mobile-bottom-bar" id="mobileBottomBar" aria-label="Mobile Navigation">
+        <button type="button" class="mobile-nav-item active" id="mNavHome">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="mobile-nav-item" id="mNavTabs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
+          <span>Tabs (<span id="mTabCount">1</span>)</span>
+        </button>
+        <button type="button" class="mobile-nav-item" id="mNavMatrix">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Matrix</span>
+        </button>
+        <button type="button" class="mobile-nav-item" id="mNavLedger">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+          <span>Ledger</span>
+        </button>
+      </nav>
+    </div>
+  </body>
+</html>
