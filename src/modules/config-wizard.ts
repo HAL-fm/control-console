@@ -114,7 +114,7 @@ class ConfigWizardManager {
         workspaceRoot: studio.workspaceRoot || '.',
         gitAuthorName: studio.gitAuthorName || 'Operator',
         gitAuthorEmail: studio.gitAuthorEmail || 'operator@example.com',
-        remoteUrl: studio.remoteUrl || 'https://git.example.com/org/cortex-config.git',
+        remoteUrl: studio.remoteUrl || 'https://git.example.com/org/control-console-config.git',
         defaultBranch: studio.defaultBranch || 'main',
         signingKeyId: studio.signingKeyId || primaryKey?.id || '',
         openBaoTokenPath: studio.openBaoTokenPath || 'secret/data/mesh/git',

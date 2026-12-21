@@ -1,12 +1,12 @@
 # Control Console — Mesh Browser / Sovereign Substrate
 
-> **Status: early prototype.** Cortex was essentially one-shot by Gemini. It is an
+> **Status: early prototype.** Control Console was essentially one-shot by Gemini. It is an
 > attempt to unify an agentic DevSecOps console in a single desktop app. Expect
 > rough edges, unfinished corners, and features that are mocked or only partly
 > wired up. Read [Prototype Status & Security Caveats](#prototype-status--security-caveats)
 > before pointing it at anything real.
 
-Cortex is a [Tauri 2](https://tauri.app/) desktop app (Rust + vanilla TypeScript)
+Control Console is a [Tauri 2](https://tauri.app/) desktop app (Rust + vanilla TypeScript)
 that tries to put the pieces of a self-hosted, agent-driven operations setup
 behind one browser-like shell. Its home page, `mesh://home`, is a board of
 portal cards. Each card opens a built-in surface (`mesh://…` routes) or an
@@ -28,7 +28,7 @@ external page.
 
 ## Standout: the OpenBao client-side bootstrap
 
-The most interesting part of Cortex is how it starts from OpenBao **on the
+The most interesting part of Control Console is how it starts from OpenBao **on the
 client side**, using the token's own permissions to decide what to show:
 
 1. **Native bridge, no CORS.** OpenBao calls go through the Rust command
@@ -75,7 +75,7 @@ npm run tauri build  # installable bundle
 
 ## Prototype Status & Security Caveats
 
-Please read this before using Cortex with real credentials or infrastructure.
+Please read this before using Control Console with real credentials or infrastructure.
 
 - **Early prototype, neglected for a while.** It was essentially one-shot by
   Gemini and has not been tested end-to-end against live production services

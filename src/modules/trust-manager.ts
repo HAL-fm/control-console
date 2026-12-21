@@ -545,7 +545,7 @@ class TrustManager {
     const newCert: PkiCertificate = {
       id: `cert-${Date.now()}`,
       subject: `CN=${commonName}`,
-      issuer: 'CN=Example Mesh Internal CA, O=Cortex Demo',
+      issuer: 'CN=Example Mesh Internal CA, O=Control Console Demo',
       serialNumber: '0x' + randomBytes.toUpperCase(),
       fingerprintSha256: fpBytes,
       validFrom: now.toISOString().split('T')[0],

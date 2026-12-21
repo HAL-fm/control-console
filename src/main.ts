@@ -3599,7 +3599,7 @@ function renderConfigWizardView(): HTMLElement {
 
             <div class="studio-form-group">
               <label class="studio-label" for="wizGitRemoteUrl">Git Remote URL (Forgejo / GitHub):</label>
-              <input type="text" id="wizGitRemoteUrl" class="studio-input" value="${remoteUrl}" placeholder="https://git.example.com/org/cortex-config.git" />
+              <input type="text" id="wizGitRemoteUrl" class="studio-input" value="${remoteUrl}" placeholder="https://git.example.com/org/control-console-config.git" />
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
