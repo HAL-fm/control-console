@@ -114,6 +114,7 @@ function stateColour(state: FactoryJob['state']): string {
   if (state === 'done') return OK;
   if (state === 'failed') return BAD;
   if (state === 'running') return BUSY;
+  if (state === 'cancelled') return MUTE;
   return MUTE;
 }
 
@@ -256,8 +257,13 @@ export function renderForgePanel(): HTMLElement {
       );
       actions.appendChild(
         button('Attest', () => {
-          void submit('attest', { agent: agent.name });
-        }),
+          // `attest.py` builds a statement over an image: without one it can
+          // only refuse, so the button sends the digest the agent runs.
+          void submit('attest', {
+            agent: agent.name,
+            ...(agent.image?.digest ? { image: agent.image.digest } : {}),
+          });
+        }, { disabled: !agent.image?.digest }),
       );
       row.appendChild(actions);
 

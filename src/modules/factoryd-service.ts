@@ -30,7 +30,7 @@ export interface FactoryJob {
   id: string;
   kind: string;
   params: Record<string, unknown>;
-  state: 'queued' | 'running' | 'done' | 'failed';
+  state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
   returncode: number | null;
   started: number | null;
   ended: number | null;
