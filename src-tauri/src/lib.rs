@@ -421,6 +421,73 @@ pub struct GitExecResult {
     pub success: bool,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct DivergeExecResult {
+    pub exit_code: i32,
+    pub stdout: String,
+    pub stderr: String,
+    pub success: bool,
+}
+
+/// The `diverge run` subcommands this bridge may reach. Read-only by design:
+/// the console renders remote pages, so the bridge must never become a general
+/// shell, and nothing listed here writes to the daemon.
+const DIVERGE_READ_SUBCOMMANDS: [&str; 8] = [
+    "info",
+    "agents",
+    "tools",
+    "images",
+    "providers",
+    "requests",
+    "events",
+    "logs",
+];
+
+#[tauri::command]
+async fn diverge_exec(args: Vec<String>) -> Result<DivergeExecResult, String> {
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    {
+        let _ = args;
+        return Err(
+            "Mobile security sandboxes forbid spawning the diverge CLI.".to_string(),
+        );
+    }
+
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    {
+        if args.first().map(|s| s.as_str()) != Some("run") {
+            return Err("diverge_exec runs only `diverge run …`".to_string());
+        }
+        match args.get(1).map(|s| s.as_str()) {
+            Some(sub) if DIVERGE_READ_SUBCOMMANDS.contains(&sub) => {}
+            other => {
+                return Err(format!(
+                    "diverge_exec refuses `diverge run {}`",
+                    other.unwrap_or("")
+                ))
+            }
+        }
+
+        let binary = std::env::var("HOME")
+            .ok()
+            .map(|home| format!("{home}/.diverge/bin/diverge"))
+            .filter(|path| std::path::Path::new(path).exists())
+            .unwrap_or_else(|| "diverge".to_string());
+
+        let output = std::process::Command::new(&binary)
+            .args(&args)
+            .output()
+            .map_err(|error| format!("could not run {binary}: {error}"))?;
+
+        Ok(DivergeExecResult {
+            exit_code: output.status.code().unwrap_or(-1),
+            stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+            success: output.status.success(),
+        })
+    }
+}
+
 #[tauri::command]
 async fn git_check_installed() -> Result<String, String> {
     #[cfg(any(target_os = "ios", target_os = "android"))]
@@ -524,6 +591,7 @@ pub fn run() {
             mesh_browser_reload,
             git_check_installed,
             git_exec,
+            diverge_exec,
             git_sovereign::libgit2_clone,
             git_sovereign::libgit2_status,
             git_sovereign::libgit2_commit,

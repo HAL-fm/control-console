@@ -13,6 +13,7 @@ import { trustManager, PkiCertificate, OpenBaoSecret, CryptographicKey, OpenBaoC
 import { codeStudio, WorkspaceConfig } from './modules/code-studio';
 import { devToolsPanel } from './modules/devtools-panel';
 import { renderDevToolsPanel } from './modules/devtools-view';
+import { renderFactoryView } from './modules/factory-view';
 import { hostFS } from './modules/host-fs';
 import { domFS } from './modules/dom-fs';
 import { panelManager } from './modules/panel-manager';
@@ -922,6 +923,9 @@ function renderActiveTab(tab: Tab) {
   } else if (tab.url === 'mesh://nebula' || tab.url === 'mesh://vpn' || tab.url === 'mesh://overlay') {
     closeAllDrawers();
     viewportContainer.appendChild(renderNebulaOverlayView());
+  } else if (tab.url === 'mesh://factory') {
+    closeAllDrawers();
+    viewportContainer.appendChild(renderFactoryView());
   } else if (tab.url === 'mesh://wasm') {
     openDrawer(wasmDrawer, btnToggleWasm);
   } else {

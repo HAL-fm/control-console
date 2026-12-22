@@ -97,6 +97,17 @@ export const DEFAULT_CARDS: PortalCard[] = [
     actionType: 'drawer_ledger',
     isSystem: true,
   },
+  {
+    id: 'card-factory',
+    title: 'Microharness Factory',
+    description: 'Agents, templates and images as the Diverge daemon holds them: what exists, what is deployed, and which digest each one runs.',
+    icon: '🏭',
+    badgeText: 'FACTORY',
+    badgeType: 'internal',
+    actionType: 'new_tab',
+    targetUrl: 'mesh://factory',
+    isSystem: true,
+  },
 ];
 
 const STORAGE_KEY = 'mesh_portal_cards_v4';
