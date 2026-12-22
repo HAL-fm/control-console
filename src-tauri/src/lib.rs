@@ -513,25 +513,7 @@ async fn ledger_summary() -> Result<LedgerSummary, String> {
         let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
         let dir = std::path::PathBuf::from(&home).join(".diverge-ledger");
 
-        let mut newest: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
-        let entries = std::fs::read_dir(&dir)
-            .map_err(|error| format!("no ledger directory at {}: {error}", dir.display()))?;
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
-                continue;
-            }
-            let modified = entry
-                .metadata()
-                .and_then(|m| m.modified())
-                .unwrap_or(std::time::UNIX_EPOCH);
-            if newest.as_ref().map(|(t, _)| modified > *t).unwrap_or(true) {
-                newest = Some((modified, path));
-            }
-        }
-        let ledger = newest.map(|(_, path)| path).ok_or_else(|| {
-            format!("no .jsonl ledger under {}", dir.display())
-        })?;
+        let ledger = newest_ledger(&dir)?;
 
         let beside = ledger.with_extension("pub");
         let pubkey = if beside.exists() {
@@ -564,6 +546,132 @@ async fn ledger_summary() -> Result<LedgerSummary, String> {
             success: output.status.success(),
             ledger: ledger.display().to_string(),
             pubkey: pubkey.display().to_string(),
+        })
+    }
+}
+
+/// The newest `.jsonl` in `dir`.
+fn newest_ledger(dir: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    let mut newest: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+    let entries = std::fs::read_dir(dir)
+        .map_err(|error| format!("no ledger directory at {}: {error}", dir.display()))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let modified = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        if newest.as_ref().map(|(t, _)| modified > *t).unwrap_or(true) {
+            newest = Some((modified, path));
+        }
+    }
+    newest
+        .map(|(_, path)| path)
+        .ok_or_else(|| format!("no .jsonl ledger under {}", dir.display()))
+}
+
+/// One argument the CLI will read as a value, never as a flag.
+fn plain(name: &str, value: &str) -> Result<(), String> {
+    if value.is_empty() {
+        return Err(format!("{name} is empty"));
+    }
+    if value.starts_with('-') {
+        return Err(format!("{name} starts with '-', which the CLI would read as a flag"));
+    }
+    if value.chars().any(char::is_control) {
+        return Err(format!("{name} carries a control character"));
+    }
+    if value.len() > 4096 {
+        return Err(format!("{name} is longer than 4096 bytes"));
+    }
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct LedgerAppend {
+    pub exit_code: i32,
+    pub stdout: String,
+    pub stderr: String,
+    pub success: bool,
+}
+
+/// Sign one action into the newest ledger under `~/.diverge-ledger`, with the
+/// key beside it. The ledger and the key are never named by the webview.
+#[tauri::command]
+async fn ledger_append(
+    resource: String,
+    action: String,
+    participant: String,
+    participant_id: String,
+    consent: String,
+    metadata: Option<String>,
+) -> Result<LedgerAppend, String> {
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    {
+        let _ = (resource, action, participant, participant_id, consent, metadata);
+        return Err("Mobile security sandboxes forbid spawning the diverge-ledger CLI.".to_string());
+    }
+
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    {
+        plain("resource", &resource)?;
+        plain("action", &action)?;
+        plain("participant", &participant)?;
+        plain("participant_id", &participant_id)?;
+        plain("consent", &consent)?;
+        if let Some(text) = metadata.as_deref() {
+            plain("metadata", text)?;
+        }
+
+        let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
+        let dir = std::path::PathBuf::from(&home).join(".diverge-ledger");
+        let ledger = newest_ledger(&dir)?;
+        let key = dir.join("ledger.key");
+        if !key.exists() {
+            return Err(format!("no signing key at {}", key.display()));
+        }
+
+        let binary = [
+            format!("{home}/.local/bin/diverge-ledger"),
+            format!("{home}/diverge-ledger/target/release/diverge-ledger"),
+        ]
+        .into_iter()
+        .find(|path| std::path::Path::new(path).exists())
+        .unwrap_or_else(|| "diverge-ledger".to_string());
+
+        let mut command = std::process::Command::new(&binary);
+        command
+            .arg("append")
+            .arg("--ledger")
+            .arg(&ledger)
+            .arg("--key")
+            .arg(&key)
+            .arg("--resource")
+            .arg(&resource)
+            .arg("--action")
+            .arg(&action)
+            .arg("--participant")
+            .arg(&participant)
+            .arg("--participant-id")
+            .arg(&participant_id)
+            .arg("--consent")
+            .arg(&consent);
+        if let Some(text) = metadata.as_deref() {
+            command.arg("--metadata").arg(text);
+        }
+
+        let output = command
+            .output()
+            .map_err(|error| format!("could not run {binary}: {error}"))?;
+
+        Ok(LedgerAppend {
+            exit_code: output.status.code().unwrap_or(-1),
+            stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+            success: output.status.success(),
         })
     }
 }
@@ -673,6 +781,7 @@ pub fn run() {
             git_exec,
             diverge_exec,
             ledger_summary,
+            ledger_append,
             git_sovereign::libgit2_clone,
             git_sovereign::libgit2_status,
             git_sovereign::libgit2_commit,

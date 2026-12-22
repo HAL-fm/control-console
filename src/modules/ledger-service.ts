@@ -79,3 +79,57 @@ export function shortHash(hash?: string): string {
   const bare = hash.startsWith('sha256:') ? hash.slice(7) : hash;
   return bare.slice(0, 16);
 }
+
+export interface ActionInput {
+  resource: string;
+  action: string;
+  participant: 'human' | 'agent' | 'process' | 'wasm_module';
+  participantId: string;
+  consentBasis: 'explicit_user_action' | 'delegated_policy' | 'system_bootstrap' | 'revoked';
+  contentDigest?: string;
+  metadata?: Record<string, unknown>;
+}
+
+interface LedgerAppend {
+  exit_code: number;
+  stdout: string;
+  stderr: string;
+  success: boolean;
+}
+
+/**
+ * Sign one action into Diverge's ledger. The ledger and its key are resolved in
+ * Rust from `~/.diverge-ledger`; nothing about where they live crosses over.
+ */
+export async function appendAction(input: ActionInput): Promise<{ ok: boolean; said: string }> {
+  const api = tauri();
+  if (!api) {
+    return { ok: false, said: 'Not inside the desktop shell: window.__TAURI__ is absent.' };
+  }
+
+  const metadata = input.metadata || input.contentDigest
+    ? JSON.stringify({
+        ...(input.metadata ?? {}),
+        ...(input.contentDigest ? { contentDigest: input.contentDigest } : {}),
+      })
+    : undefined;
+
+  try {
+    const result = (await api.core.invoke('ledger_append', {
+      resource: input.resource,
+      action: input.action,
+      participant: input.participant,
+      participantId: input.participantId,
+      consent: input.consentBasis,
+      metadata,
+    })) as LedgerAppend;
+
+    if (!result.success) {
+      const said = (result.stderr || result.stdout || `diverge-ledger exited ${result.exit_code}`).trim();
+      return { ok: false, said: said.split('\n').slice(-2).join(' ') };
+    }
+    return { ok: true, said: result.stdout.trim() };
+  } catch (error) {
+    return { ok: false, said: error instanceof Error ? error.message : String(error) };
+  }
+}

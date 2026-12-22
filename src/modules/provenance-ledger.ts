@@ -4,6 +4,8 @@
  * Aligns with CloudEvents v1.0 specification for mesh federation.
  */
 
+import { appendAction } from './ledger-service';
+
 export interface LedgerEvent {
   id: string;
   source: string;
@@ -77,6 +79,22 @@ class ProvenanceLedger {
     if (this.events.length > 1000) {
       this.events.pop();
     }
+
+    // The chain is the record: every action is signed into Diverge's ledger
+    // beside it. This array is only the session's view, for the drawer.
+    void appendAction({
+      resource: params.resource,
+      action: params.action,
+      participant: params.participant,
+      participantId: params.participantId,
+      consentBasis: params.consentBasis,
+      contentDigest: params.contentDigest,
+      metadata: params.metadata,
+    }).then((result) => {
+      if (!result.ok) {
+        console.warn('[provenance-ledger] not signed into the ledger:', result.said);
+      }
+    });
 
     this.saveToStorage();
     this.notify();
