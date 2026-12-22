@@ -2,6 +2,7 @@
 pub mod matrix;
 pub mod git_sovereign;
 pub mod nebula;
+pub mod vault;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
@@ -751,6 +752,50 @@ async fn git_exec(
     }
 }
 
+#[tauri::command]
+fn vault_status(state: tauri::State<'_, std::sync::Mutex<vault::Session>>) -> vault::Status {
+    let session = state.lock().unwrap();
+    vault::status(&session, &vault::sealed_path())
+}
+
+/// Open the sealed store. The passphrase arrives here and goes no further: it is
+/// derived into a key, the key is dropped, and the answer says only whether the
+/// vault is open — never the token.
+#[tauri::command]
+fn vault_unlock(
+    passphrase: String,
+    state: tauri::State<'_, std::sync::Mutex<vault::Session>>,
+) -> Result<vault::Status, String> {
+    let path = vault::sealed_path();
+    let mut session = state.lock().unwrap();
+    vault::unlock(&mut session, &path, &passphrase)?;
+    Ok(vault::status(&session, &path))
+}
+
+#[tauri::command]
+fn vault_lock(state: tauri::State<'_, std::sync::Mutex<vault::Session>>) -> vault::Status {
+    let path = vault::sealed_path();
+    let mut session = state.lock().unwrap();
+    session.lock();
+    vault::status(&session, &path)
+}
+
+/// Seal a token under a passphrase. This is the operator's one act with a token
+/// in hand; afterwards only the passphrase can open it.
+#[tauri::command]
+fn vault_seal(
+    token: String,
+    passphrase: String,
+    endpoint: String,
+    label: String,
+    state: tauri::State<'_, std::sync::Mutex<vault::Session>>,
+) -> Result<vault::Status, String> {
+    let path = vault::sealed_path();
+    vault::seal(&path, &passphrase, &token, &endpoint, &label)?;
+    let session = state.lock().unwrap();
+    Ok(vault::status(&session, &path))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     log_diagnostic("=== run() called ===");
@@ -760,6 +805,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(matrix_engine)
         .manage(nebula_manager)
+        .manage(std::sync::Mutex::new(vault::Session::default()))
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             greet,
@@ -782,6 +828,10 @@ pub fn run() {
             diverge_exec,
             ledger_summary,
             ledger_append,
+            vault_status,
+            vault_unlock,
+            vault_lock,
+            vault_seal,
             git_sovereign::libgit2_clone,
             git_sovereign::libgit2_status,
             git_sovereign::libgit2_commit,

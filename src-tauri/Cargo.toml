@@ -27,6 +27,12 @@ matrix-sdk = "0.19.1"
 tokio = { version = "1.54.0", features = ["sync", "rt", "macros", "time"] }
 rusqlite = { version = "0.40.2", features = ["bundled"] }
 git2 = { version = "0.20", default-features = false, features = ["https"] }
+chacha20poly1305 = "0.11"
+pbkdf2 = "0.13"
+sha2 = "0.11"
+rand = "0.8"
+base64 = "0.22"
+zeroize = "1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

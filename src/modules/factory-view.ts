@@ -22,6 +22,7 @@ import {
   toolTemplates,
 } from './factory-service';
 import { renderForgePanel } from './forge-panel';
+import { renderVaultCard } from './vault-card';
 
 const INK = 'var(--fg, #e6e8ec)';
 const MUTE = 'var(--muted, #8b93a1)';
@@ -153,6 +154,7 @@ export function renderFactoryView(): HTMLElement {
   root.appendChild(title);
   root.appendChild(status);
   root.appendChild(refresh);
+  root.appendChild(renderVaultCard());
   root.appendChild(renderForgePanel());
   root.appendChild(body);
 
