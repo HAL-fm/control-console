@@ -7,7 +7,7 @@
  * the panel polls while something is running and stops when nothing is.
  */
 
-import { FactoryAgent, FactoryJob, HandoffEntry, factoryd, elapsed } from './factoryd-service';
+import { FactoryAgent, FactoryJob, HandoffEntry, Pointer, Session, factoryd, elapsed } from './factoryd-service';
 
 const INK = 'var(--fg, #e6e8ec)';
 const MUTE = 'var(--muted, #8b93a1)';
@@ -42,13 +42,14 @@ function button(label: string, onClick: () => void, opts: { disabled?: boolean; 
   return b;
 }
 
-function pill(text: string, colour: string): HTMLSpanElement {
+function pill(text: string, colour: string, title?: string): HTMLSpanElement {
   const span = el('span', text);
   span.style.fontSize = '11px';
   span.style.padding = '1px 7px';
   span.style.borderRadius = '999px';
   span.style.border = `1px solid ${colour}`;
   span.style.color = colour;
+  if (title) span.title = title;
   return span;
 }
 
@@ -115,6 +116,7 @@ function stateColour(state: FactoryJob['state']): string {
   if (state === 'failed') return BAD;
   if (state === 'running') return BUSY;
   if (state === 'cancelled') return MUTE;
+  if (state === 'timed_out') return BAD;
   return MUTE;
 }
 
@@ -150,6 +152,14 @@ export function renderForgePanel(): HTMLElement {
 
   header.appendChild(title);
   header.appendChild(health);
+
+  // The session: the repository and branch this service is bound to. Every job
+  // runs in that tree, so it is on the header, not in a settings pane.
+  const sessionLine = el('span', '');
+  sessionLine.style.fontSize = '11px';
+  sessionLine.style.color = MUTE;
+  sessionLine.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+  header.appendChild(sessionLine);
 
   const note = el('p', 'Pack, test, scan, publish, attest and deploy as jobs; progress is read back while the script runs.');
   note.style.fontSize = '11px';
@@ -210,9 +220,9 @@ export function renderForgePanel(): HTMLElement {
     message.style.color = colour;
   };
 
-  const submit = async (kind: string, params: Record<string, unknown>) => {
+  const submit = async (kind: string, params: Record<string, unknown>, bound?: Session) => {
     try {
-      const accepted = await factoryd.submit(kind, params);
+      const accepted = await factoryd.submit(kind, params, bound);
       say(`accepted ${kind} as job ${accepted.id}`, OK);
       selectedJob = accepted.id;
       await refresh();
@@ -222,14 +232,15 @@ export function renderForgePanel(): HTMLElement {
   };
 
   let agentsSignature = '';
-  const renderAgents = (agents: FactoryAgent[]) => {
+  const renderAgents = (agents: FactoryAgent[], pointers: Record<string, Pointer>) => {
     // The poll runs every two seconds; rebuilding the rows each time would
     // swap the buttons out under the pointer. Only redraw when something moved.
-    const signature = JSON.stringify(agents);
+    const signature = JSON.stringify([agents, pointers]);
     if (signature === agentsSignature) return;
     agentsSignature = signature;
     agentsBody.innerHTML = '';
     agents.forEach((agent) => {
+      const pointer = pointers[agent.name];
       const row = el('tr');
       row.appendChild(cell(agent.name, { mono: true }));
       row.appendChild(cell(agent.kind === 'procedure' ? `procedure · ${agent.script ?? ''}` : `microharness · ${agent.permutation ?? '—'}`, { muted: true }));
@@ -242,6 +253,16 @@ export function renderForgePanel(): HTMLElement {
         bundle.appendChild(document.createTextNode(' '));
         bundle.appendChild(pill('template', OK));
       }
+      if (pointer) {
+        bundle.appendChild(document.createTextNode(' '));
+        bundle.appendChild(
+          pill(
+            `at ${pointer.template.slice(0, 8)}`,
+            OK,
+            `${pointer.agent} → ${pointer.template}\nbranch ${pointer.branch ?? '—'}`,
+          ),
+        );
+      }
       row.appendChild(bundle);
 
       const actions = cell('');
@@ -251,7 +272,20 @@ export function renderForgePanel(): HTMLElement {
         }, { tone: 'go' }),
       );
       actions.appendChild(
-        button('Deploy', () => {
+        button('Scan', () => {
+          // Scan the image this agent actually runs, and name the reports after
+          // it: scanning the runtime's default would clobber t0's SBOM.
+          void submit('scan', {
+            name: agent.name,
+            ...(agent.image?.digest ? { image: agent.image.digest } : {}),
+          }, session ?? undefined);
+        }, { disabled: !agent.image?.digest }),
+      );
+      actions.appendChild(
+        button(pointer ? 'Redeploy' : 'Deploy', () => {
+          // A template's id is a hash of {image, arguments}, so a changed bundle
+          // deploys as a new template. The pointer is what lets the service
+          // retire the one before instead of leaving two current.
           void submit('deploy', { name: agent.name });
         }, { disabled: !agent.template }),
       );
@@ -374,14 +408,31 @@ export function renderForgePanel(): HTMLElement {
 
   let running = true;
   let announced = false;
+  let session: Session | null = null;
   const refresh = async () => {
     try {
-      const [agents, jobs] = await Promise.all([factoryd.agents(), factoryd.jobs()]);
+      const [agents, jobs, report, pointers] = await Promise.all([
+        factoryd.agents(),
+        factoryd.jobs(),
+        factoryd.health(),
+        factoryd.pointers(),
+      ]);
       if (!announced) {
         announced = true;
         console.info('[forge] factoryd reachable; agents:', agents.map((a) => a.name).join(', '));
       }
-      renderAgents(agents);
+      session = report.session;
+      // The session is the tree every job runs in: repo, branch, and whether
+      // there is work in it that a forge would run over.
+      const where = report.session;
+      sessionLine.textContent = where.branch
+        ? `${where.repo} → ${where.branch} @ ${where.head ?? '?'}${
+            where.dirty ? ` · ${where.dirty} changed` : ' · clean'
+          }`
+        : 'no branch';
+      sessionLine.style.color = where.dirty ? BUSY : MUTE;
+      sessionLine.title = where.root;
+      renderAgents(agents, pointers);
       await renderJobs(jobs);
       const queue = await factoryd.handoff();
       renderQueue(queue.path, queue.exists, queue.entries);

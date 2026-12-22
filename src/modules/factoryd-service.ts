@@ -30,15 +30,49 @@ export interface FactoryJob {
   id: string;
   kind: string;
   params: Record<string, unknown>;
-  state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'timed_out';
   returncode: number | null;
   started: number | null;
   ended: number | null;
   lines: number;
   error: string | null;
-  result?: { template?: string | null };
+  timed_out?: 'wall' | 'idle' | null;
+  result?: {
+    template?: string | null;
+    pointer?: Pointer;
+    retired?: { template: string; said: string };
+  };
   argv?: string[];
   output?: string[];
+}
+
+/** The repository and branch a factory session is bound to. */
+export interface Session {
+  repo: string | null;
+  root: string;
+  branch: string | null;
+  head: string | null;
+  dirty: number | null;
+}
+
+/** Where an agent's forge last landed. */
+export interface Pointer {
+  at: number;
+  agent: string;
+  template: string;
+  branch: string | null;
+  supersedes: string | null;
+}
+
+export interface FactoryHealth {
+  ok: boolean;
+  service: string;
+  version: string;
+  root: string;
+  session: Session;
+  jobs: number;
+  handoff: string;
+  pointers: Record<string, Pointer>;
 }
 
 export interface HandoffEntry {
@@ -80,10 +114,7 @@ async function call<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: unkn
 }
 
 export const factoryd = {
-  health: () =>
-    call<{ ok: boolean; service: string; version: string; root: string; jobs: number; handoff: string }>(
-      '/api/health',
-    ),
+  health: () => call<FactoryHealth>('/api/health'),
 
   agents: () => call<{ agents: FactoryAgent[] }>('/api/agents').then((r) => r.agents),
 
@@ -91,8 +122,22 @@ export const factoryd = {
 
   job: (id: string) => call<{ job: FactoryJob }>(`/api/jobs/${id}`).then((r) => r.job),
 
-  submit: (kind: string, params: Record<string, unknown> = {}) =>
-    call<{ id: string; kind: string; argv: string[] }>('/api/jobs', 'POST', { kind, params }),
+  pointers: () =>
+    call<{ pointers: Record<string, Pointer> }>('/api/pointers').then((r) => r.pointers),
+
+  /**
+   * Submit a job. `session` is the repository and branch the caller believes it
+   * is on: the service refuses when it disagrees, so a job never lands on a
+   * tree the person is not looking at.
+   */
+  submit: (kind: string, params: Record<string, unknown> = {}, session?: Partial<Session>) =>
+    call<{ id: string; kind: string; argv: string[]; session: Session }>('/api/jobs', 'POST', {
+      kind,
+      params,
+      ...(session?.branch ? { branch: session.branch } : {}),
+      ...(session?.head ? { head: session.head } : {}),
+      ...(session?.repo ? { repo: session.repo } : {}),
+    }),
 
   cancel: (id: string) => call<{ cancelled: string }>(`/api/jobs/${id}/cancel`, 'POST', {}),
 
