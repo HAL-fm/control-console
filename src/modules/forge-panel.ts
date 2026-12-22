@@ -111,6 +111,21 @@ function section(title: string, note: string): { section: HTMLElement; body: HTM
   return { section: s, body };
 }
 
+/**
+ * The reference a pull, scan or attest must use: `registry/name@sha256:…`.
+ *
+ * A bare digest is not a reference podman can resolve — `scan.py` and
+ * `attest.py` both answer "no local image sha256:…" for one. The registry and
+ * name come from the agent's own image, so the string is the same one the
+ * image was published under.
+ */
+function imageRef(agent: FactoryAgent): string | null {
+  const digest = agent.image?.digest;
+  const ref = agent.image?.references?.[0];
+  if (!digest || !ref) return null;
+  return `${ref.registry}/${ref.name}@${digest}`;
+}
+
 function stateColour(state: FactoryJob['state']): string {
   if (state === 'done') return OK;
   if (state === 'failed') return BAD;
@@ -265,6 +280,7 @@ export function renderForgePanel(): HTMLElement {
       }
       row.appendChild(bundle);
 
+      const ref = imageRef(agent);
       const actions = cell('');
       actions.appendChild(
         button('Pack', () => {
@@ -272,14 +288,18 @@ export function renderForgePanel(): HTMLElement {
         }, { tone: 'go' }),
       );
       actions.appendChild(
+        button('Pull', () => {
+          // Pull by digest: what lands in the store is the image that was
+          // asked for, and the job reads the digest back out of podman.
+          void submit('pull', { image: ref }, session ?? undefined);
+        }, { disabled: !ref }),
+      );
+      actions.appendChild(
         button('Scan', () => {
           // Scan the image this agent actually runs, and name the reports after
           // it: scanning the runtime's default would clobber t0's SBOM.
-          void submit('scan', {
-            name: agent.name,
-            ...(agent.image?.digest ? { image: agent.image.digest } : {}),
-          }, session ?? undefined);
-        }, { disabled: !agent.image?.digest }),
+          void submit('scan', { name: agent.name, image: ref }, session ?? undefined);
+        }, { disabled: !ref }),
       );
       actions.appendChild(
         button(pointer ? 'Redeploy' : 'Deploy', () => {
@@ -291,13 +311,11 @@ export function renderForgePanel(): HTMLElement {
       );
       actions.appendChild(
         button('Attest', () => {
-          // `attest.py` builds a statement over an image: without one it can
-          // only refuse, so the button sends the digest the agent runs.
-          void submit('attest', {
-            agent: agent.name,
-            ...(agent.image?.digest ? { image: agent.image.digest } : {}),
-          });
-        }, { disabled: !agent.image?.digest }),
+          // `attest.py` builds a statement over an image it can resolve, and
+          // cross-checks it against a running agent: it needs the same
+          // reference the pull used, not a bare digest.
+          void submit('attest', { agent: agent.name, image: ref }, session ?? undefined);
+        }, { disabled: !ref }),
       );
       row.appendChild(actions);
 
