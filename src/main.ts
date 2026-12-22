@@ -14,6 +14,7 @@ import { codeStudio, WorkspaceConfig } from './modules/code-studio';
 import { devToolsPanel } from './modules/devtools-panel';
 import { renderDevToolsPanel } from './modules/devtools-view';
 import { renderFactoryView } from './modules/factory-view';
+import { renderLedgerView } from './modules/ledger-view';
 import { hostFS } from './modules/host-fs';
 import { domFS } from './modules/dom-fs';
 import { panelManager } from './modules/panel-manager';
@@ -916,7 +917,8 @@ function renderActiveTab(tab: Tab) {
     renderDevToolsPanel(navSidePanel);
     viewportContainer.appendChild(renderHomePortal());
   } else if (tab.url === 'mesh://ledger') {
-    openDrawer(ledgerDrawer, btnToggleLedger);
+    closeAllDrawers();
+    viewportContainer.appendChild(renderLedgerView());
   } else if (tab.url === 'mesh://matrix') {
     closeAllDrawers();
     viewportContainer.appendChild(renderMatrixCenterView());

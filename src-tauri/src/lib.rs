@@ -488,6 +488,86 @@ async fn diverge_exec(args: Vec<String>) -> Result<DivergeExecResult, String> {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct LedgerSummary {
+    pub exit_code: i32,
+    pub stdout: String,
+    pub stderr: String,
+    pub success: bool,
+    pub ledger: String,
+    pub pubkey: String,
+}
+
+/// Read the newest ledger under `~/.diverge-ledger` and verify it against the
+/// public key beside it. No path comes from the webview: the console cannot ask
+/// this command to read or verify anything it names.
+#[tauri::command]
+async fn ledger_summary() -> Result<LedgerSummary, String> {
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    {
+        return Err("Mobile security sandboxes forbid spawning the diverge-ledger CLI.".to_string());
+    }
+
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    {
+        let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
+        let dir = std::path::PathBuf::from(&home).join(".diverge-ledger");
+
+        let mut newest: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+        let entries = std::fs::read_dir(&dir)
+            .map_err(|error| format!("no ledger directory at {}: {error}", dir.display()))?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                continue;
+            }
+            let modified = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            if newest.as_ref().map(|(t, _)| modified > *t).unwrap_or(true) {
+                newest = Some((modified, path));
+            }
+        }
+        let ledger = newest.map(|(_, path)| path).ok_or_else(|| {
+            format!("no .jsonl ledger under {}", dir.display())
+        })?;
+
+        let beside = ledger.with_extension("pub");
+        let pubkey = if beside.exists() {
+            beside
+        } else {
+            dir.join("ledger.pub")
+        };
+
+        let binary = [
+            format!("{home}/.local/bin/diverge-ledger"),
+            format!("{home}/diverge-ledger/target/release/diverge-ledger"),
+        ]
+        .into_iter()
+        .find(|path| std::path::Path::new(path).exists())
+        .unwrap_or_else(|| "diverge-ledger".to_string());
+
+        let output = std::process::Command::new(&binary)
+            .arg("verify")
+            .arg(&ledger)
+            .arg("--pubkey")
+            .arg(&pubkey)
+            .arg("--json")
+            .output()
+            .map_err(|error| format!("could not run {binary}: {error}"))?;
+
+        Ok(LedgerSummary {
+            exit_code: output.status.code().unwrap_or(-1),
+            stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+            success: output.status.success(),
+            ledger: ledger.display().to_string(),
+            pubkey: pubkey.display().to_string(),
+        })
+    }
+}
+
 #[tauri::command]
 async fn git_check_installed() -> Result<String, String> {
     #[cfg(any(target_os = "ios", target_os = "android"))]
@@ -592,6 +672,7 @@ pub fn run() {
             git_check_installed,
             git_exec,
             diverge_exec,
+            ledger_summary,
             git_sovereign::libgit2_clone,
             git_sovereign::libgit2_status,
             git_sovereign::libgit2_commit,

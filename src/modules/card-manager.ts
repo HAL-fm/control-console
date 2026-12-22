@@ -89,12 +89,13 @@ export const DEFAULT_CARDS: PortalCard[] = [
   },
   {
     id: 'card-ledger',
-    title: 'HAL-fm Provenance Ledger',
-    description: 'Inspectable consent, content ingestion records, and auditable agent context.',
+    title: 'Provenance Ledger',
+    description: 'Diverge’s ledger, verified offline by its keeper: chain, signatures and every edge’s standing — not the console’s own notes.',
     icon: '📜',
     badgeText: 'AUDIT TRAIL',
     badgeType: 'internal',
-    actionType: 'drawer_ledger',
+    actionType: 'new_tab',
+    targetUrl: 'mesh://ledger',
     isSystem: true,
   },
   {
